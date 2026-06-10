@@ -17,6 +17,19 @@ const CATEGORY_ITEMS = [
 const CITIES = ['Toutes villes', 'Douala', 'Yaoundé', 'Libreville', 'Malabo', 'Brazzaville'];
 
 export default function HomePage() {
+  return (
+    <React.Suspense fallback={
+      <div className="flex flex-col items-center justify-center py-20 gap-4">
+        <span className="w-10 h-10 border-4 border-[#534AB7] border-t-transparent rounded-full animate-spin"></span>
+        <p className="text-xs text-slate-400 font-bold">Chargement du Souk...</p>
+      </div>
+    }>
+      <HomeContent />
+    </React.Suspense>
+  );
+}
+
+function HomeContent() {
   const searchParams = useSearchParams();
   const searchUrlQuery = searchParams.get('search') || '';
 
