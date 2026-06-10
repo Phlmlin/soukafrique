@@ -151,10 +151,10 @@ export default function CheckoutPage({ params, searchParams }: CheckoutPageProps
               {/* Choix de l'operateur */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Airtel Money */}
-                <label className={`border-2 rounded-2xl p-5 flex items-center gap-4 cursor-pointer transition-all ${
+                <label className={`border-2 rounded-2xl p-4 flex items-center gap-4 cursor-pointer transition-all ${
                   paymentMethod === 'Airtel Money' 
-                    ? 'border-[#534AB7] bg-[#534AB7]/5' 
-                    : 'border-[#E5E5E5] bg-white hover:bg-slate-50'
+                    ? 'border-[#E24B4A] bg-[#E24B4A]/5 ring-2 ring-[#E24B4A]/10' 
+                    : 'border-[#E5E5E5] bg-white hover:bg-slate-50 hover:border-slate-300'
                 }`}>
                   <input 
                     type="radio" 
@@ -164,22 +164,29 @@ export default function CheckoutPage({ params, searchParams }: CheckoutPageProps
                     onChange={() => setPaymentMethod('Airtel Money')}
                     className="sr-only"
                   />
-                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                    paymentMethod === 'Airtel Money' ? 'border-[#534AB7]' : 'border-slate-300'
-                  }`}>
-                    {paymentMethod === 'Airtel Money' && <div className="w-2.5 h-2.5 rounded-full bg-[#534AB7]" />}
+                  {/* Visuel Airtel Logo */}
+                  <div className="w-12 h-12 rounded-xl bg-[#E24B4A] flex flex-col items-center justify-center shrink-0 shadow-sm text-white p-1">
+                    <span className="text-[10px] font-black tracking-tighter uppercase leading-none">airtel</span>
+                    <span className="text-[7px] font-bold tracking-widest uppercase text-white/90 leading-none mt-0.5">money</span>
                   </div>
-                  <div>
-                    <p className="font-bold text-slate-900 text-sm">Airtel Money</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">CEMAC (Gabon, Congo, RCA, Tchad)</p>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between">
+                      <p className="font-extrabold text-slate-900 text-sm">Airtel Money</p>
+                      <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                        paymentMethod === 'Airtel Money' ? 'border-[#E24B4A] bg-[#E24B4A]' : 'border-slate-300'
+                      }`}>
+                        {paymentMethod === 'Airtel Money' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                      </div>
+                    </div>
+                    <p className="text-[9px] text-slate-400 mt-0.5 truncate">Gabon, Congo, RCA, Tchad</p>
                   </div>
                 </label>
 
                 {/* Moov Money */}
-                <label className={`border-2 rounded-2xl p-5 flex items-center gap-4 cursor-pointer transition-all ${
+                <label className={`border-2 rounded-2xl p-4 flex items-center gap-4 cursor-pointer transition-all ${
                   paymentMethod === 'Moov Money' 
-                    ? 'border-[#534AB7] bg-[#534AB7]/5' 
-                    : 'border-[#E5E5E5] bg-white hover:bg-slate-50'
+                    ? 'border-[#EF9F27] bg-[#EF9F27]/5 ring-2 ring-[#EF9F27]/10' 
+                    : 'border-[#E5E5E5] bg-white hover:bg-slate-50 hover:border-slate-350'
                 }`}>
                   <input 
                     type="radio" 
@@ -189,14 +196,21 @@ export default function CheckoutPage({ params, searchParams }: CheckoutPageProps
                     onChange={() => setPaymentMethod('Moov Money')}
                     className="sr-only"
                   />
-                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                    paymentMethod === 'Moov Money' ? 'border-[#534AB7]' : 'border-slate-300'
-                  }`}>
-                    {paymentMethod === 'Moov Money' && <div className="w-2.5 h-2.5 rounded-full bg-[#534AB7]" />}
+                  {/* Visuel Moov Logo */}
+                  <div className="w-12 h-12 rounded-xl bg-[#EF9F27] flex flex-col items-center justify-center shrink-0 shadow-sm border border-blue-900/10 text-slate-950 p-1">
+                    <span className="text-[10px] font-black tracking-tighter uppercase leading-none text-blue-950">moov</span>
+                    <span className="text-[7px] font-extrabold tracking-widest uppercase text-blue-900 leading-none mt-0.5">money</span>
                   </div>
-                  <div>
-                    <p className="font-bold text-slate-900 text-sm">Moov Money</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">CEMAC (Gabon, RCA, Tchad)</p>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between">
+                      <p className="font-extrabold text-slate-900 text-sm">Moov Money</p>
+                      <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                        paymentMethod === 'Moov Money' ? 'border-[#EF9F27] bg-[#EF9F27]' : 'border-slate-300'
+                      }`}>
+                        {paymentMethod === 'Moov Money' && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                      </div>
+                    </div>
+                    <p className="text-[9px] text-slate-400 mt-0.5 truncate">Gabon, RCA, Tchad</p>
                   </div>
                 </label>
               </div>

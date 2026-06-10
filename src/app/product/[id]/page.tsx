@@ -12,15 +12,25 @@ import {
   ShoppingBag, 
   Check, 
   Copy,
-  Info
+  Info,
+  Star,
+  Truck,
+  MessageSquare,
+  Flame,
+  ChevronRight,
+  TrendingUp
 } from 'lucide-react';
 
 interface ProductDetailPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ ref?: string }>;
 }
 
-export default function ProductDetailPage({ params }: ProductDetailPageProps) {
+export default function ProductDetailPage({ params, searchParams }: ProductDetailPageProps) {
   const { id } = use(params);
+  const resolvedSearchParams = use(searchParams);
+  const refCode = resolvedSearchParams?.ref || '';
+  
   const router = useRouter();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -29,24 +39,58 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [shareLink, setShareLink] = useState('');
+  
+  // Image active de la galerie
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  // Détecter si c'est une vente flash
+  const isFlashSale = refCode === 'FLASH15' || refCode.startsWith('FLASH');
+  
+  // Compte à rebours
+  const [timeLeft, setTimeLeft] = useState({ hours: 2, minutes: 14, seconds: 58 });
+
+  useEffect(() => {
+    if (isFlashSale) {
+      const timer = setInterval(() => {
+        setTimeLeft(prev => {
+          let s = prev.seconds - 1;
+          let m = prev.minutes;
+          let h = prev.hours;
+          if (s < 0) {
+            s = 59;
+            m -= 1;
+          }
+          if (m < 0) {
+            m = 59;
+            h -= 1;
+          }
+          if (h < 0) {
+            h = 2;
+          }
+          return { hours: h, minutes: m, seconds: s };
+        });
+      }, 1000);
+      return () => clearInterval(timer);
+    }
+  }, [isFlashSale]);
 
   useEffect(() => {
     const loadData = async () => {
       try {
-        // Recupere l'utilisateur
+        // Récupérer l'utilisateur
         const currentUser = await dbService.getCurrentUser();
         setUser(currentUser);
 
-        // Recupere le produit
+        // Récupérer le produit
         const prod = await dbService.getProductById(id);
         setProduct(prod);
 
-        // Recupere l'affilie si connecte
+        // Récupérer l'affilié si connecté
         if (currentUser) {
           const aff = await dbService.getAffiliateDetails(currentUser.id);
           setAffiliate(aff);
 
-          // Generer le lien de partage
+          // Générer le lien de partage
           if (typeof window !== 'undefined') {
             const baseUrl = window.location.origin;
             if (aff) {
@@ -54,6 +98,10 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
             } else {
               setShareLink(`${baseUrl}/product/${prod.id}`);
             }
+          }
+        } else {
+          if (typeof window !== 'undefined') {
+            setShareLink(`${window.location.origin}/product/${prod.id}`);
           }
         }
       } catch (err) {
@@ -116,157 +164,302 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
     );
   }
 
-  return (
-    <div className="space-y-6 animate-fade-in">
-      
-      {/* Retour aux produits */}
-      <Link href="/home" className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-800 text-sm font-semibold">
-        <ArrowLeft className="w-4 h-4" />
-        <span>Retour aux produits</span>
-      </Link>
+  // Calcul du prix et du discount
+  const originalPrice = product.price;
+  const currentPrice = isFlashSale ? Math.round(originalPrice * 0.85) : originalPrice;
+  const discountAmount = originalPrice - currentPrice;
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 bg-white border border-[#E5E5E5] rounded-2xl p-6 md:p-8">
+  // Liste d'images (garantie d'avoir au moins 3 éléments pour l'effet galerie)
+  const images = product.image_urls.length > 0 
+    ? product.image_urls 
+    : [
+        'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=800&auto=format&fit=crop&q=60',
+        'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=60',
+        'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=60'
+      ];
+
+  const formatTime = (t: typeof timeLeft) => {
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${pad(t.hours)}h : ${pad(t.minutes)}m : ${pad(t.seconds)}s`;
+  };
+
+  return (
+    <div className="space-y-4 animate-fade-in">
+      
+      {/* Fil d'Ariane compact */}
+      <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+        <Link href="/home" className="hover:text-slate-700">Accueil</Link>
+        <ChevronRight className="w-3 h-3" />
+        <span className="text-[#534AB7]">{product.category}</span>
+        <ChevronRight className="w-3 h-3" />
+        <span className="truncate max-w-[150px]">{product.name}</span>
+      </div>
+
+      {/* Grid Principal style E-Commerce Jumia */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         
-        {/* Galerie Image */}
-        <div className="space-y-4">
-          <div className="relative w-full aspect-4/3 rounded-xl overflow-hidden bg-slate-50 border border-slate-100">
+        {/* COLONNE GAUCHE : VISUELS PRODUIT (5/12 cols) */}
+        <div className="lg:col-span-5 bg-white border border-[#E5E5E5] rounded-2xl p-3 space-y-3">
+          {/* Image Principale */}
+          <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-slate-50 border border-slate-100">
             <img 
-              src={product.image_urls[0] || 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=800&auto=format&fit=crop&q=60'} 
+              src={images[activeImageIndex]} 
               alt={product.name}
               className="w-full h-full object-cover"
             />
             
-            <span className="absolute bottom-4 left-4 bg-slate-900/80 backdrop-blur-xs text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1">
+            {/* Badge de rabais */}
+            {isFlashSale && (
+              <span className="absolute top-2.5 left-2.5 bg-[#E24B4A] text-white text-[10px] font-black px-2 py-0.5 rounded shadow-sm">
+                -15% VENTE FLASH
+              </span>
+            )}
+
+            {/* Ville */}
+            <span className="absolute bottom-2.5 left-2.5 bg-slate-950/80 backdrop-blur-xs text-white text-[9px] font-bold px-2 py-1 rounded flex items-center gap-1">
               <MapPin className="w-3.5 h-3.5 text-[#EF9F27]" />
               {product.city}
             </span>
           </div>
+
+          {/* Liste des miniatures */}
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {images.map((imgUrl, idx) => (
+              <button
+                key={idx}
+                onClick={() => setActiveImageIndex(idx)}
+                className={`w-14 h-14 rounded-lg overflow-hidden border-2 bg-slate-50 shrink-0 cursor-pointer transition-all ${
+                  activeImageIndex === idx ? 'border-[#534AB7] ring-2 ring-[#534AB7]/20 scale-102' : 'border-slate-200 hover:border-slate-400'
+                }`}
+              >
+                <img src={imgUrl} alt="Aperçu" className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Détails du Produit */}
-        <div className="flex flex-col justify-between space-y-6">
-          <div className="space-y-4">
-            
-            {/* Categorie et Vendeur */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="bg-[#534AB7]/10 text-[#534AB7] text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wide">
-                {product.category}
-              </span>
-              
-              <div className="flex items-center gap-1.5 text-xs">
-                <span className="text-slate-400 font-semibold">Boutique :</span>
-                <strong className="text-slate-800 font-bold">{product.seller_name || 'Vendeur Souk'}</strong>
-                {product.seller_verified && (
-                  <span className="bg-[#1D9E75]/10 text-[#1D9E75] p-0.5 rounded-full" title="Vendeur Certifié">
-                    <ShieldCheck className="w-4 h-4 fill-[#1D9E75]/10" />
-                  </span>
-                )}
-              </div>
-            </div>
+        {/* COLONNE CENTRE : INFORMATIONS PRODUIT (4/12 cols) */}
+        <div className="lg:col-span-4 space-y-3">
+          
+          {/* Fiche Principale */}
+          <div className="bg-white border border-[#E5E5E5] rounded-2xl p-4 space-y-3">
+            {/* Categorie */}
+            <span className="bg-[#534AB7]/10 text-[#534AB7] text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+              {product.category}
+            </span>
 
             {/* Titre */}
-            <h1 className="text-2xl font-extrabold text-slate-950 leading-tight">
+            <h1 className="text-lg font-black text-slate-900 leading-tight">
               {product.name}
             </h1>
 
-            {/* Prix */}
-            <div className="bg-[#F5F5F5] p-4 rounded-xl border border-slate-200/50">
-              <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Prix de vente</p>
-              <p className="text-2xl font-extrabold text-[#534AB7]">
-                {product.price.toLocaleString()} <span className="text-sm font-bold">Francs CFA (XAF)</span>
-              </p>
+            {/* Ville & Statut Stock */}
+            <div className="flex items-center gap-3 text-[10px] text-slate-500 font-semibold border-b border-slate-100 pb-2">
+              <span className="flex items-center gap-0.5">
+                <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                {product.city}
+              </span>
+              <span>•</span>
+              {product.stock > 0 ? (
+                <span className="text-emerald-600 font-bold">En Stock ({product.stock} dispo)</span>
+              ) : (
+                <span className="text-[#E24B4A] font-bold">Rupture de stock</span>
+              )}
             </div>
 
-            {/* Description */}
-            <div className="space-y-2">
-              <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Description</h3>
-              <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
+            {/* Description du produit */}
+            <div className="space-y-1">
+              <h3 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Description</h3>
+              <p className="text-xs text-slate-600 leading-relaxed max-h-48 overflow-y-auto whitespace-pre-line pr-1">
                 {product.description}
               </p>
             </div>
+          </div>
 
-            {/* Stock status */}
-            <div className="text-xs">
-              <span className="text-slate-400 font-semibold">Stock disponible : </span>
-              {product.stock > 0 ? (
-                <strong className="text-slate-800 font-bold">{product.stock} unités</strong>
-              ) : (
-                <strong className="text-[#E24B4A] font-bold">Rupture de stock</strong>
+          {/* FICHE BOUTIQUE VENDEUR (STYLE JUMIA) */}
+          <div className="bg-white border border-[#E5E5E5] rounded-2xl p-3 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <p className="text-[9px] text-slate-400 font-black uppercase tracking-wider">Informations Vendeur</p>
+              {product.seller_verified && (
+                <span className="inline-flex items-center gap-0.5 bg-[#1D9E75]/10 text-[#1D9E75] text-[8px] font-bold px-1.5 py-0.5 rounded-full">
+                  <ShieldCheck className="w-3 h-3 fill-[#1D9E75]/5" />
+                  Certifié SoukAfrique
+                </span>
               )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center font-bold text-slate-700 text-sm border border-slate-200">
+                {product.seller_name ? product.seller_name[0].toUpperCase() : 'B'}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-slate-900 truncate">
+                  {product.seller_name || 'Boutique SoukAfrique'}
+                </p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <div className="flex items-center gap-0.5 text-amber-500">
+                    <Star className="w-3.5 h-3.5 fill-amber-500" />
+                    <Star className="w-3.5 h-3.5 fill-amber-500" />
+                    <Star className="w-3.5 h-3.5 fill-amber-500" />
+                    <Star className="w-3.5 h-3.5 fill-amber-500" />
+                    <Star className="w-3.5 h-3.5 fill-amber-500/20 text-slate-300" />
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-400">4.2/5 (18 avis)</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[10px] text-slate-500 font-medium">
+              <div className="flex items-center gap-1 bg-slate-50 p-1.5 rounded-lg">
+                <Truck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>Expédié sous 24h</span>
+              </div>
+              <div className="flex items-center gap-1 bg-slate-50 p-1.5 rounded-lg">
+                <MessageSquare className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span>Taux réponse 95%</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        {/* COLONNE DROITE : BOX D'ACHAT & D'AFFILIATION (3/12 cols) */}
+        <div className="lg:col-span-3 space-y-3">
+          
+          {/* Box d'Achat Prix & CTAs */}
+          <div className="bg-white border-2 border-[#534AB7]/25 rounded-2xl p-4 space-y-4 shadow-sm relative overflow-hidden">
+            
+            {/* Indicateur Tendance */}
+            <div className="absolute top-0 right-0 bg-[#EF9F27] text-slate-950 text-[7px] font-black px-2 py-0.5 rounded-bl uppercase tracking-widest flex items-center gap-0.5">
+              <TrendingUp className="w-2.5 h-2.5" />
+              Populaire
+            </div>
+
+            {/* Bloc Vente Flash avec chrono */}
+            {isFlashSale && (
+              <div className="bg-[#E24B4A] rounded-xl p-2 text-white text-center space-y-1 animate-pulse">
+                <p className="text-[8px] font-black uppercase tracking-wider flex items-center justify-center gap-1">
+                  <Flame className="w-3 h-3 text-[#EF9F27] fill-[#EF9F27]" />
+                  Fin de la Vente Flash
+                </p>
+                <p className="text-xs font-mono font-bold leading-none">{formatTime(timeLeft)}</p>
+              </div>
+            )}
+
+            {/* Prix */}
+            <div className="space-y-1 text-center">
+              {isFlashSale ? (
+                <>
+                  <div className="flex items-center justify-center gap-2">
+                    <span className="text-xs text-slate-400 line-through font-semibold">
+                      {originalPrice.toLocaleString()} XAF
+                    </span>
+                    <span className="bg-[#E24B4A]/10 text-[#E24B4A] text-[9px] font-black px-1.5 py-0.25 rounded">
+                      -15%
+                    </span>
+                  </div>
+                  <p className="text-2xl font-black text-[#534AB7] leading-none">
+                    {currentPrice.toLocaleString()} <span className="text-xs font-black">XAF</span>
+                  </p>
+                  <p className="text-[9px] text-[#1D9E75] font-bold">
+                    Économisez {discountAmount.toLocaleString()} XAF !
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Prix Standard</p>
+                  <p className="text-2xl font-black text-[#534AB7] leading-none">
+                    {originalPrice.toLocaleString()} <span className="text-xs font-black">XAF</span>
+                  </p>
+                </>
+              )}
+            </div>
+
+            {/* Bouton d'Achat Principal */}
+            <div className="space-y-2">
+              {product.stock > 0 ? (
+                <Link 
+                  href={`/checkout/${product.id}${refCode ? `?ref=${refCode}` : ''}`}
+                  className="w-full flex items-center justify-center gap-2 bg-[#1D9E75] hover:bg-[#167a5b] text-white py-3 rounded-xl font-bold text-xs transition-all shadow-sm active:scale-98 cursor-pointer"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Acheter via Mobile Money</span>
+                </Link>
+              ) : (
+                <button 
+                  disabled 
+                  className="w-full bg-slate-200 text-slate-400 py-3 rounded-xl font-bold text-xs cursor-not-allowed"
+                >
+                  Rupture de Stock
+                </button>
+              )}
+            </div>
+
+            {/* Sécurité Reassurance Mobile Money */}
+            <div className="border-t border-slate-100 pt-3 space-y-2 text-[9px] text-slate-500 font-bold leading-normal">
+              <p className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#1D9E75]"></span>
+                Fonds gardés en Séquestre Sécurisé
+              </p>
+              
+              <div className="flex gap-2 justify-center pt-1 border-t border-slate-50">
+                <span className="inline-flex items-center gap-0.5 bg-[#E24B4A]/10 text-[#E24B4A] px-1 rounded text-[7px] uppercase font-black">
+                  Airtel
+                </span>
+                <span className="inline-flex items-center gap-0.5 bg-[#EF9F27]/10 text-slate-800 px-1 rounded text-[7px] uppercase font-black">
+                  Moov
+                </span>
+              </div>
             </div>
 
           </div>
 
-          {/* Actions : Achat et Affiliation */}
-          <div className="space-y-4 pt-6 border-t border-slate-100">
-            {product.stock > 0 ? (
-              <Link 
-                href={`/checkout/${product.id}${affiliate ? `?ref=${affiliate.referral_code}` : ''}`}
-                className="w-full flex items-center justify-center gap-2 bg-[#1D9E75] hover:bg-[#167a5b] text-white py-3.5 rounded-xl font-bold text-base transition-all shadow-sm active:scale-98"
-              >
-                <ShoppingBag className="w-5 h-5" />
-                <span>Acheter via Mobile Money</span>
-              </Link>
-            ) : (
-              <button 
-                disabled 
-                className="w-full bg-slate-200 text-slate-400 py-3.5 rounded-xl font-bold cursor-not-allowed"
-              >
-                Rupture de stock
-              </button>
-            )}
+          {/* Box d'Affiliation (Dense) */}
+          <div className="bg-white border border-[#E5E5E5] rounded-2xl p-3 space-y-2.5">
+            <div className="flex items-center gap-1.5 text-[#EF9F27]">
+              <Share2 className="w-4 h-4" />
+              <p className="text-[10px] font-black uppercase tracking-wider">Gagner des Commissions</p>
+            </div>
 
-            {/* Bloc d'affiliation */}
             {user ? (
-              <div className="bg-[#EF9F27]/10 border border-[#EF9F27]/20 rounded-xl p-4">
-                {affiliate ? (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-[#EF9F27]">
-                      <Share2 className="w-4.5 h-4.5" />
-                      <span className="text-xs font-extrabold uppercase tracking-wide">
-                        Lien d'Affiliation Personnel ({affiliate.level})
-                      </span>
-                    </div>
-                    
-                    <p className="text-[11px] text-slate-500 leading-normal">
-                      Partagez ce lien. Si quelqu'un achète ce produit via ce lien, vous toucherez entre <strong>3% et 5%</strong> de commission !
-                    </p>
-
-                    <div className="flex gap-2">
-                      <input 
-                        type="text" 
-                        readOnly 
-                        value={shareLink}
-                        className="flex-1 input-souk text-xs bg-white py-2"
-                      />
-                      <button 
-                        onClick={handleCopyLink}
-                        className="bg-[#EF9F27] hover:bg-[#d5891d] text-white px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                        <span>{copied ? 'Copié' : 'Copier'}</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-bold text-slate-800">Gagnez de l'argent avec ce produit</p>
-                      <p className="text-[10px] text-slate-500 mt-0.5">Partagez ce produit et gagnez une commission sur chaque vente.</p>
-                    </div>
+              affiliate ? (
+                <div className="space-y-2">
+                  <p className="text-[9px] text-slate-500 leading-normal">
+                    Recommandez ce produit ! Obtenez <strong>3% à 5%</strong> sur chaque vente finalisée.
+                  </p>
+                  
+                  <div className="flex gap-1.5">
+                    <input 
+                      type="text" 
+                      readOnly 
+                      value={shareLink}
+                      className="flex-1 input-souk text-[9px] bg-slate-50 py-1.5 px-2 rounded-lg"
+                    />
                     <button 
-                      onClick={handleRegisterAffiliate}
-                      className="bg-[#EF9F27] hover:bg-[#d5891d] text-white px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer"
+                      onClick={handleCopyLink}
+                      className="bg-[#EF9F27] hover:bg-[#d5891d] text-white px-2 py-1.5 rounded-lg text-[9px] font-bold shrink-0 cursor-pointer"
                     >
-                      Devenir Affilié
+                      {copied ? 'Copié' : 'Copier'}
                     </button>
                   </div>
-                )}
-              </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-[9px] text-slate-500 leading-normal">
+                    Devenez affilié SoukAfrique pour partager ce produit et commencer à collecter des gains.
+                  </p>
+                  <button 
+                    onClick={handleRegisterAffiliate}
+                    className="w-full bg-[#EF9F27] hover:bg-[#d5891d] text-white py-1.5 rounded-lg text-[10px] font-bold cursor-pointer"
+                  >
+                    Devenir Affilié (3-5%)
+                  </button>
+                </div>
+              )
             ) : (
-              <div className="bg-slate-100 rounded-xl p-4 text-center">
-                <p className="text-xs text-slate-500">
-                  <Link href="/login" className="text-[#534AB7] font-bold hover:underline">Connectez-vous</Link> pour partager ce produit et toucher des commissions.
+              <div className="bg-slate-50 rounded-xl p-2 text-center">
+                <p className="text-[9px] text-slate-500">
+                  <Link href="/login" className="text-[#534AB7] font-black hover:underline">Connectez-vous</Link> pour obtenir votre lien d'affilié et toucher des gains.
                 </p>
               </div>
             )}
@@ -275,7 +468,6 @@ export default function ProductDetailPage({ params }: ProductDetailPageProps) {
         </div>
 
       </div>
-
     </div>
   );
 }

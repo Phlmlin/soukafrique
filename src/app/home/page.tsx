@@ -2,27 +2,68 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { dbService, Product } from '@/lib/db';
-import { Search, MapPin, ShieldCheck, Tag, ShoppingBag, Eye } from 'lucide-react';
+import { Search, MapPin, ShieldCheck, Tag, ShoppingBag, Eye, Zap, Flame, ShoppingCart } from 'lucide-react';
 
-const CATEGORIES = ['Tous', 'Électronique', 'Mode & Beauté', 'Alimentation', 'Maison & Bureau'];
+const CATEGORY_ITEMS = [
+  { name: 'Tous', icon: '🛍️', bg: 'bg-[#534AB7]/10' },
+  { name: 'Électronique', icon: '📱', bg: 'bg-blue-100' },
+  { name: 'Mode & Beauté', icon: '👕', bg: 'bg-emerald-100' },
+  { name: 'Alimentation', icon: '☕', bg: 'bg-amber-100' },
+  { name: 'Maison & Bureau', icon: '🛋️', bg: 'bg-purple-100' },
+];
+
 const CITIES = ['Toutes villes', 'Douala', 'Yaoundé', 'Libreville', 'Malabo', 'Brazzaville'];
 
 export default function HomePage() {
+  const searchParams = useSearchParams();
+  const searchUrlQuery = searchParams.get('search') || '';
+
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('Tous');
   const [city, setCity] = useState('Toutes villes');
   const [loading, setLoading] = useState(true);
 
-  // Recharger les produits lors du changement de filtre
+  // Compte à rebours Ventes Flash (simulé)
+  const [timeLeft, setTimeLeft] = useState({ hours: 2, minutes: 14, seconds: 58 });
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimeLeft(prev => {
+        let s = prev.seconds - 1;
+        let m = prev.minutes;
+        let h = prev.hours;
+        if (s < 0) {
+          s = 59;
+          m -= 1;
+        }
+        if (m < 0) {
+          m = 59;
+          h -= 1;
+        }
+        if (h < 0) {
+          h = 2; // Réinitialisation automatique
+        }
+        return { hours: h, minutes: m, seconds: s };
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Synchroniser la barre de recherche globale avec l'état local
+  useEffect(() => {
+    setSearch(searchUrlQuery);
+  }, [searchUrlQuery]);
+
+  // Charger les produits lors du changement de filtre
   useEffect(() => {
     const fetchProducts = async () => {
       setLoading(true);
       try {
-        const data = await dbService.getProducts(category, search);
+        const data = await dbService.getProducts(category === 'Tous' ? undefined : category, search || undefined);
         
-        // Filtre de ville supplementaire cote client si specifie
         let filtered = data;
         if (city !== 'Toutes villes') {
           filtered = data.filter(p => p.city === city);
@@ -39,177 +80,295 @@ export default function HomePage() {
     fetchProducts();
   }, [category, search, city]);
 
+  const formatTime = (t: typeof timeLeft) => {
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${pad(t.hours)}h : ${pad(t.minutes)}m : ${pad(t.seconds)}s`;
+  };
+
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-4 animate-fade-in">
       
-      {/* 1. SECTEUR DE RECHERCHE & TITRE */}
-      <div className="bg-white border border-[#E5E5E5] p-5 rounded-2xl shadow-sm flex flex-col md:flex-row gap-4 items-center justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">Découvrir les produits</h2>
-          <p className="text-xs text-slate-400 mt-1">Achetez en toute sécurité auprès de vendeurs vérifiés de la zone CEMAC</p>
-        </div>
-
-        {/* Barre de recherche */}
-        <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2 flex-1 max-w-lg md:justify-end">
-          <div className="relative flex-grow">
-            <input 
-              type="text" 
-              placeholder="Que recherchez-vous..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="input-souk w-full pl-10 pr-4 py-2.5 text-sm"
-            />
-            <Search className="w-4.5 h-4.5 text-slate-400 absolute left-3.5 top-[12px]" />
-          </div>
-
-          <select 
-            value={city} 
-            onChange={(e) => setCity(e.target.value)}
-            className="input-souk text-sm py-2.5 bg-slate-50 cursor-pointer"
-          >
-            {CITIES.map(c => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* 2. FILTRE PAR CATEGORIE */}
-      <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setCategory(cat)}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-              category === cat 
-                ? 'bg-[#534AB7] text-white shadow-sm' 
-                : 'bg-white text-slate-600 border border-[#E5E5E5] hover:bg-slate-50'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {/* 3. LISTE DES PRODUITS */}
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="bg-white border border-[#E5E5E5] rounded-2xl p-4 space-y-3 animate-pulse">
-              <div className="w-full h-48 bg-slate-200 rounded-xl"></div>
-              <div className="h-4 bg-slate-200 rounded w-2/3"></div>
-              <div className="h-4 bg-slate-200 rounded w-1/3"></div>
-            </div>
-          ))}
-        </div>
-      ) : products.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-          {products.map((prod) => (
-            <div key={prod.id} className="card-souk flex flex-col justify-between group h-full">
-              
-              {/* Image & Tags */}
-              <div className="relative w-full h-48 mb-4 overflow-hidden rounded-xl bg-slate-100">
-                <img 
-                  src={prod.image_urls[0] || 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=500&auto=format&fit=crop&q=60'} 
-                  alt={prod.name}
-                  className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300"
-                />
-                
-                {/* Ville */}
-                <span className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-[#EF9F27]" />
-                  {prod.city}
-                </span>
-
-                {/* Stock Warning */}
-                {prod.stock <= 2 && (
-                  <span className="absolute top-3 right-3 bg-[#E24B4A] text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
-                    {prod.stock === 0 ? 'Rupture' : `Presque épuisé : ${prod.stock}`}
-                  </span>
-                )}
-              </div>
-
-              {/* Infos Produit */}
-              <div>
-                {/* Nom Vendeur & Verification */}
-                <div className="flex items-center gap-1.5 mb-1 text-[11px]">
-                  <span className="text-slate-400 font-semibold truncate max-w-[120px]">
-                    {prod.seller_name || 'Boutique Souk'}
-                  </span>
-                  {prod.seller_verified && (
-                    <span className="bg-[#1D9E75]/10 text-[#1D9E75] p-0.5 rounded-full" title="Vendeur Vérifié">
-                      <ShieldCheck className="w-3.5 h-3.5 fill-[#1D9E75]/10" />
-                    </span>
-                  )}
-                </div>
-
-                {/* Titre */}
-                <h3 className="font-bold text-slate-800 text-sm leading-snug group-hover:text-[#534AB7] transition-colors line-clamp-2">
-                  {prod.name}
-                </h3>
-              </div>
-
-              {/* Prix & Bouton Achat */}
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-[10px] text-slate-400 font-semibold uppercase">Prix</p>
-                  <p className="text-base font-extrabold text-[#534AB7]">
-                    {prod.price.toLocaleString()} <span className="text-[11px] font-bold">XAF</span>
-                  </p>
-                </div>
-
-                <div className="flex gap-1.5">
-                  <Link 
-                    href={`/product/${prod.id}`}
-                    className="p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-[#534AB7]/10 hover:text-[#534AB7] transition-colors"
-                    title="Voir le produit"
-                  >
-                    <Eye className="w-4.5 h-4.5" />
-                  </Link>
-                  <Link 
-                    href={`/checkout/${prod.id}`}
-                    className="flex items-center gap-1 bg-[#1D9E75] hover:bg-[#167a5b] text-white px-3 py-2 rounded-xl text-xs font-bold transition-all"
-                  >
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>Acheter</span>
-                  </Link>
-                </div>
-              </div>
-
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="bg-white border border-[#E5E5E5] rounded-2xl p-12 text-center max-w-md mx-auto space-y-4">
-          <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto text-slate-400">
-            <Tag className="w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="font-bold text-slate-800 text-base">Aucun produit trouvé</h3>
-            <p className="text-xs text-slate-400 mt-1 leading-normal">
-              Nous n'avons trouvé aucun produit correspondant à votre recherche. Essayez d'autres filtres.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* 4. BANNIÈRE PROMO AFFILIATION */}
-      <div className="bg-white border border-[#E5E5E5] rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="space-y-1.5">
-          <span className="bg-[#EF9F27]/10 text-[#EF9F27] text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wide">
-            Partagez & Gagnez
+      {/* 1. GRANDE BANNIÈRE PUBLICITAIRE B2C */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#534AB7] to-[#8b5cf6] text-white p-5 md:p-8 flex items-center justify-between shadow-sm min-h-[140px] md:min-h-[180px]">
+        <div className="space-y-2 max-w-lg z-10">
+          <span className="bg-[#EF9F27] text-slate-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-md tracking-wider">
+            Exclusivité CEMAC
           </span>
-          <h3 className="text-lg font-bold text-slate-900 leading-tight">Gagnez jusqu'à 5% sur chaque vente !</h3>
-          <p className="text-xs text-slate-400 leading-normal max-w-xl">
-            Rejoignez notre réseau d'affiliés SoukAfrique. Partagez simplement vos liens de produits avec votre entourage ou sur vos réseaux sociaux (WhatsApp, Facebook) et touchez des commissions automatiques en Franc CFA.
+          <h2 className="text-xl md:text-3xl font-black leading-tight tracking-tight">
+            Le Grand Souk Digital <br className="hidden sm:inline" />
+            de l'Afrique Centrale
+          </h2>
+          <p className="text-[10px] md:text-xs text-purple-100 font-medium">
+            Achetez en toute confiance. Paiement Airtel/Moov sécurisé en séquestre.
           </p>
         </div>
-        <Link 
-          href="/affiliate/dashboard"
-          className="bg-[#EF9F27] hover:bg-[#d5891d] text-white px-5 py-3 rounded-xl text-xs font-bold whitespace-nowrap transition-all shadow-sm active:scale-98"
+        
+        {/* Déco visuelle */}
+        <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-10 translate-y-10">
+          <ShoppingBag className="w-64 h-64 text-white" />
+        </div>
+        
+        <div className="shrink-0 z-10 hidden md:block">
+          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 text-center">
+            <p className="text-[10px] text-purple-100 uppercase tracking-widest font-bold">Affiliation active</p>
+            <p className="text-lg font-black text-[#EF9F27] mt-0.5">3% à 5%</p>
+            <p className="text-[9px] text-white/80 mt-0.5">de commissions directes</p>
+          </div>
+        </div>
+      </div>
+
+      {/* 2. CATÉGORIES VISUELLES CIRCULAIRES */}
+      <div className="bg-white border border-[#E5E5E5] p-3 rounded-2xl shadow-xs">
+        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-2 px-1">
+          Parcourir les catégories
+        </p>
+        
+        <div className="flex gap-4 md:gap-8 justify-around sm:justify-start overflow-x-auto pb-1 scrollbar-none">
+          {CATEGORY_ITEMS.map((cat) => {
+            const isSelected = category === cat.name;
+            return (
+              <button
+                key={cat.name}
+                onClick={() => setCategory(cat.name)}
+                className="flex flex-col items-center gap-1.5 shrink-0 group cursor-pointer focus:outline-none"
+              >
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-xs transition-all ${cat.bg} ${
+                  isSelected ? 'ring-3 ring-[#534AB7] ring-offset-2 scale-105' : 'group-hover:scale-103'
+                }`}>
+                  {cat.icon}
+                </div>
+                <span className={`text-[10px] font-bold ${
+                  isSelected ? 'text-[#534AB7] font-black' : 'text-slate-500'
+                }`}>
+                  {cat.name}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* FILTRE PAR VILLE COMPACT */}
+      <div className="flex items-center justify-between bg-white border border-[#E5E5E5] px-3 py-2 rounded-xl">
+        <div className="flex items-center gap-1 text-slate-500">
+          <MapPin className="w-3.5 h-3.5 text-[#EF9F27]" />
+          <span className="text-[10px] font-bold uppercase tracking-wider">Filtrer par Ville :</span>
+        </div>
+        <select 
+          value={city} 
+          onChange={(e) => setCity(e.target.value)}
+          className="input-souk py-1 px-3 text-xs bg-slate-50 border border-slate-200 cursor-pointer font-bold rounded-lg"
+          style={{ width: 'auto' }}
         >
-          Ouvrir mon tableau d'affilié
-        </Link>
+          {CITIES.map(c => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* 3. SECTION VENTES FLASH */}
+      <div className="bg-[#E24B4A] rounded-2xl p-3 text-white space-y-3 shadow-sm">
+        
+        {/* Entete Flash */}
+        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-white/20 pb-2">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 bg-white/20 rounded-lg flex items-center justify-center">
+              <Flame className="w-4.5 h-4.5 text-[#EF9F27] fill-[#EF9F27] animate-pulse" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-sm tracking-tight flex items-center gap-1.5">
+                <span>VENTES FLASH ⚡</span>
+                <span className="bg-[#EF9F27] text-slate-900 text-[8px] font-black px-1.5 py-0.5 rounded">Remise de -15%</span>
+              </h3>
+            </div>
+          </div>
+
+          {/* Chrono */}
+          <div className="bg-black/20 px-3 py-1 rounded-xl text-xs font-mono font-bold tracking-wider">
+            {formatTime(timeLeft)}
+          </div>
+        </div>
+
+        {/* GRILLE PRODUITS VENTES FLASH (DENSE) */}
+        {loading ? (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="bg-white/10 rounded-xl aspect-square animate-pulse"></div>
+            ))}
+          </div>
+        ) : products.length > 0 ? (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 md:gap-3">
+            {products.map((prod) => {
+              // Calcul du prix réduit pour le visuel e-commerce
+              const discountedPrice = Math.round(prod.price * 0.85);
+              return (
+                <div 
+                  key={prod.id} 
+                  className="bg-white border border-[#E5E5E5] rounded-xl overflow-hidden p-1.5 flex flex-col justify-between group transition-all hover:shadow-md h-full relative"
+                >
+                  {/* Image (prend 70% de place) */}
+                  <div className="relative w-full aspect-square overflow-hidden rounded-lg bg-slate-50 shrink-0">
+                    <img 
+                      src={prod.image_urls[0] || 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=300&auto=format&fit=crop&q=60'} 
+                      alt={prod.name}
+                      className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-200"
+                    />
+
+                    {/* Badge discount rouge vif */}
+                    <span className="absolute top-1 left-1 bg-[#E24B4A] text-white text-[8px] font-black px-1.5 py-0.5 rounded shadow-sm">
+                      -15%
+                    </span>
+
+                    {/* Ville en bas de l'image */}
+                    <span className="absolute bottom-1 left-1 bg-slate-950/70 backdrop-blur-xs text-white text-[7px] font-bold px-1 rounded flex items-center gap-0.5">
+                      <MapPin className="w-1.5 h-1.5 text-[#EF9F27]" />
+                      {prod.city}
+                    </span>
+                  </div>
+
+                  {/* Infos Produit */}
+                  <div className="space-y-1.5 pt-1.5 flex-grow flex flex-col justify-between">
+                    <div>
+                      {/* Vendeur Vérifié badge compact */}
+                      <div className="flex items-center gap-0.5 text-[8px] font-bold text-slate-400">
+                        <span className="truncate max-w-[50px]">{prod.seller_name || 'Boutique'}</span>
+                        {prod.seller_verified && <ShieldCheck className="w-2.5 h-2.5 text-[#1D9E75] fill-[#1D9E75]/10 shrink-0" />}
+                      </div>
+
+                      {/* Titre */}
+                      <h4 className="font-bold text-slate-800 text-[10px] sm:text-[11px] leading-tight line-clamp-2 h-7 group-hover:text-[#534AB7] transition-colors">
+                        {prod.name}
+                      </h4>
+                    </div>
+
+                    {/* Prix et Bouton d'achat rapide */}
+                    <div className="flex items-end justify-between gap-1 pt-1.5 border-t border-slate-100 mt-1">
+                      <div className="min-w-0">
+                        {/* Ancien prix barré */}
+                        <p className="text-[8px] text-slate-400 line-through leading-none">
+                          {prod.price.toLocaleString()}
+                        </p>
+                        {/* Nouveau prix */}
+                        <p className="text-[11px] sm:text-xs font-black text-[#534AB7] leading-none mt-0.5">
+                          {discountedPrice.toLocaleString()} <span className="text-[8px] font-bold">XAF</span>
+                        </p>
+                      </div>
+
+                      {/* Bouton Chariot Achat Rapide */}
+                      <Link 
+                        href={`/checkout/${prod.id}?ref=FLASH15`}
+                        className="w-6 h-6 rounded-lg bg-[#1D9E75] hover:bg-[#167a5b] text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-all cursor-pointer"
+                        title="Acheter maintenant"
+                      >
+                        <ShoppingCart className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="text-center py-6 text-white bg-white/10 rounded-xl">
+            <p className="text-xs">Aucune vente flash active dans cette catégorie.</p>
+          </div>
+        )}
+
+      </div>
+
+      {/* 4. GRILLE DES AUTRES PRODUITS DU SOUK (100% LARGEUR DENSE) */}
+      <div className="space-y-3">
+        <div className="flex justify-between items-center px-1">
+          <h3 className="font-black text-slate-900 text-sm flex items-center gap-1">
+            <span>TOUT LE SOUK</span>
+            <span className="text-[10px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full font-bold">
+              {products.length} articles
+            </span>
+          </h3>
+        </div>
+
+        {loading ? (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+            {[1, 2, 3, 4, 5, 6].map(n => (
+              <div key={n} className="bg-white rounded-xl aspect-square animate-pulse border border-slate-200"></div>
+            ))}
+          </div>
+        ) : products.length > 0 ? (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 md:gap-3">
+            {products.map((prod) => (
+              <div 
+                key={prod.id}
+                className="bg-white border border-[#E5E5E5] rounded-xl overflow-hidden p-1.5 flex flex-col justify-between group transition-all hover:shadow-md h-full relative"
+              >
+                
+                {/* Image */}
+                <div className="relative w-full aspect-square overflow-hidden rounded-lg bg-slate-50 shrink-0">
+                  <img 
+                    src={prod.image_urls[0] || 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=300&auto=format&fit=crop&q=60'} 
+                    alt={prod.name}
+                    className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-200"
+                  />
+
+                  {/* Bouton de visualisation rapide */}
+                  <Link 
+                    href={`/product/${prod.id}`}
+                    className="absolute top-1 right-1 bg-white/80 backdrop-blur-xs text-slate-700 p-1 rounded-md shadow-xs hover:bg-[#534AB7] hover:text-white transition-all"
+                    title="Voir le produit"
+                  >
+                    <Eye className="w-3 h-3" />
+                  </Link>
+
+                  {/* Localisation */}
+                  <span className="absolute bottom-1 left-1 bg-slate-950/70 backdrop-blur-xs text-white text-[7px] font-bold px-1 rounded flex items-center gap-0.5">
+                    <MapPin className="w-1.5 h-1.5 text-[#EF9F27]" />
+                    {prod.city}
+                  </span>
+                </div>
+
+                {/* Détails */}
+                <div className="space-y-1.5 pt-1.5 flex-grow flex flex-col justify-between">
+                  <div>
+                    {/* Badge boutique vérifiée */}
+                    <div className="flex items-center gap-0.5 text-[8px] font-bold text-slate-400">
+                      <span className="truncate max-w-[50px]">{prod.seller_name || 'Boutique'}</span>
+                      {prod.seller_verified && <ShieldCheck className="w-2.5 h-2.5 text-[#1D9E75] fill-[#1D9E75]/10 shrink-0" />}
+                    </div>
+
+                    {/* Titre */}
+                    <h4 className="font-bold text-slate-800 text-[10px] sm:text-[11px] leading-tight line-clamp-2 h-7 group-hover:text-[#534AB7] transition-colors">
+                      {prod.name}
+                    </h4>
+                  </div>
+
+                  {/* Prix & Bouton Achat */}
+                  <div className="flex items-end justify-between gap-1 pt-1.5 border-t border-slate-100 mt-1">
+                    <div>
+                      <p className="text-[11px] sm:text-xs font-black text-[#534AB7] leading-none">
+                        {prod.price.toLocaleString()} <span className="text-[8px] font-bold">XAF</span>
+                      </p>
+                    </div>
+
+                    <Link 
+                      href={`/checkout/${prod.id}`}
+                      className="w-6 h-6 rounded-lg bg-[#1D9E75] hover:bg-[#167a5b] text-white flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition-all cursor-pointer"
+                      title="Acheter"
+                    >
+                      <ShoppingCart className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white border border-[#E5E5E5] rounded-2xl p-10 text-center max-w-sm mx-auto">
+            <Tag className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+            <p className="text-xs font-bold text-slate-700">Aucun produit disponible</p>
+            <p className="text-[10px] text-slate-400 mt-1">Modifiez vos filtres ou relancez une recherche.</p>
+          </div>
+        )}
       </div>
 
     </div>
