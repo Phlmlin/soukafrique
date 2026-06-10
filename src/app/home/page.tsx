@@ -32,6 +32,7 @@ export default function HomePage() {
 function HomeContent() {
   const searchParams = useSearchParams();
   const searchUrlQuery = searchParams.get('search') || '';
+  const categoryUrlQuery = searchParams.get('category') || 'Tous';
 
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
@@ -68,7 +69,10 @@ function HomeContent() {
   // Synchroniser la barre de recherche globale avec l'état local
   useEffect(() => {
     setSearch(searchUrlQuery);
-  }, [searchUrlQuery]);
+    if (categoryUrlQuery !== 'Tous') {
+      setCategory(categoryUrlQuery);
+    }
+  }, [searchUrlQuery, categoryUrlQuery]);
 
   // Charger les produits lors du changement de filtre
   useEffect(() => {
@@ -101,33 +105,60 @@ function HomeContent() {
   return (
     <div className="space-y-4 animate-fade-in">
       
-      {/* 1. GRANDE BANNIÈRE PUBLICITAIRE B2C */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#534AB7] to-[#8b5cf6] text-white p-5 md:p-8 flex items-center justify-between shadow-sm min-h-[140px] md:min-h-[180px]">
-        <div className="space-y-2 max-w-lg z-10">
-          <span className="bg-[#EF9F27] text-slate-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-md tracking-wider">
-            Exclusivité CEMAC
-          </span>
-          <h2 className="text-xl md:text-3xl font-black leading-tight tracking-tight">
-            Le Grand Souk Digital <br className="hidden sm:inline" />
-            de l'Afrique Centrale
-          </h2>
-          <p className="text-[10px] md:text-xs text-purple-100 font-medium">
-            Achetez en toute confiance. Paiement Airtel/Moov sécurisé en séquestre.
-          </p>
-        </div>
+      {/* 1. GRILLES DES BANNIÈRES PUBLICITAIRES B2C (8 + 4 cols sur desktop) */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 shrink-0">
         
-        {/* Déco visuelle */}
-        <div className="absolute right-0 bottom-0 opacity-20 transform translate-x-10 translate-y-10">
-          <ShoppingBag className="w-64 h-64 text-white" />
-        </div>
-        
-        <div className="shrink-0 z-10 hidden md:block">
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 text-center">
-            <p className="text-[10px] text-purple-100 uppercase tracking-widest font-bold">Affiliation active</p>
-            <p className="text-lg font-black text-[#EF9F27] mt-0.5">3% à 5%</p>
-            <p className="text-[9px] text-white/80 mt-0.5">de commissions directes</p>
+        {/* Grande Bannière (8 cols) */}
+        <div className="md:col-span-8 relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#534AB7] to-[#8b5cf6] text-white p-5 md:p-6 flex items-center justify-between shadow-sm min-h-[140px] md:min-h-[160px]">
+          <div className="space-y-1.5 max-w-lg z-10">
+            <span className="bg-[#EF9F27] text-slate-950 text-[9px] font-black uppercase px-2 py-0.5 rounded-md tracking-wider">
+              Exclusivité CEMAC
+            </span>
+            <h2 className="text-lg md:text-2xl font-black leading-tight tracking-tight">
+              Le Grand Souk Digital <br />
+              de l'Afrique Centrale
+            </h2>
+            <p className="text-[10px] text-purple-100 font-medium">
+              Achetez en toute confiance. Paiement Airtel/Moov sécurisé en séquestre.
+            </p>
+          </div>
+          
+          {/* Déco visuelle */}
+          <div className="absolute right-0 bottom-0 opacity-15 transform translate-x-8 translate-y-8">
+            <ShoppingBag className="w-56 h-56 text-white" />
           </div>
         </div>
+
+        {/* Bannière latérale / Boutique Vedette (4 cols) */}
+        <div className="md:col-span-4 rounded-2xl bg-gradient-to-br from-[#1D9E75] to-[#167a5b] p-4 text-white flex flex-col justify-between shadow-sm min-h-[140px] md:min-h-[160px] relative overflow-hidden">
+          <div className="z-10 space-y-1">
+            <span className="bg-white/20 backdrop-blur-xs text-white text-[8px] font-black uppercase px-1.5 py-0.5 rounded-sm">
+              Deal du Jour 🏆
+            </span>
+            <h3 className="font-extrabold text-sm leading-snug">Café de Foumban d'Origine</h3>
+            <p className="text-[9px] text-emerald-100 leading-normal line-clamp-2">
+              Profitez des meilleurs grains torréfiés du Cameroun avec 15% de réduction.
+            </p>
+          </div>
+          
+          <div className="z-10 flex items-center justify-between mt-2">
+            <div className="min-w-0">
+              <span className="text-[8px] text-emerald-100 line-through">4 500 XAF</span>
+              <p className="text-xs font-black text-[#EF9F27]">3 825 XAF</p>
+            </div>
+            <Link 
+              href="/product/3" 
+              className="bg-white text-[#1D9E75] text-[9px] font-black px-2.5 py-1.5 rounded-lg shadow-sm hover:bg-slate-50 transition-colors cursor-pointer"
+            >
+              Acheter
+            </Link>
+          </div>
+          
+          <div className="absolute right-0 top-0 opacity-10 transform translate-x-2 -translate-y-2">
+            <Tag className="w-24 h-24 text-white" />
+          </div>
+        </div>
+
       </div>
 
       {/* 2. CATÉGORIES VISUELLES CIRCULAIRES */}
@@ -248,6 +279,16 @@ function HomeContent() {
                         {prod.seller_verified && <ShieldCheck className="w-2.5 h-2.5 text-[#1D9E75] fill-[#1D9E75]/10 shrink-0" />}
                       </div>
 
+                      {/* Note étoilée style OpenCart */}
+                      <div className="flex items-center gap-0.5 text-[#EF9F27] mt-0.5">
+                        <span className="text-[10px]">★</span>
+                        <span className="text-[10px]">★</span>
+                        <span className="text-[10px]">★</span>
+                        <span className="text-[10px]">★</span>
+                        <span className="text-[10px] text-slate-200">★</span>
+                        <span className="text-[7px] text-slate-400 font-bold ml-1">(4)</span>
+                      </div>
+
                       {/* Titre */}
                       <h4 className="font-bold text-slate-800 text-[10px] sm:text-[11px] leading-tight line-clamp-2 h-7 group-hover:text-[#534AB7] transition-colors">
                         {prod.name}
@@ -346,6 +387,16 @@ function HomeContent() {
                     <div className="flex items-center gap-0.5 text-[8px] font-bold text-slate-400">
                       <span className="truncate max-w-[50px]">{prod.seller_name || 'Boutique'}</span>
                       {prod.seller_verified && <ShieldCheck className="w-2.5 h-2.5 text-[#1D9E75] fill-[#1D9E75]/10 shrink-0" />}
+                    </div>
+
+                    {/* Note étoilée style OpenCart */}
+                    <div className="flex items-center gap-0.5 text-[#EF9F27] mt-0.5">
+                      <span className="text-[10px]">★</span>
+                      <span className="text-[10px]">★</span>
+                      <span className="text-[10px]">★</span>
+                      <span className="text-[10px]">★</span>
+                      <span className="text-[10px] text-slate-200">★</span>
+                      <span className="text-[7px] text-slate-400 font-bold ml-1">(4)</span>
                     </div>
 
                     {/* Titre */}

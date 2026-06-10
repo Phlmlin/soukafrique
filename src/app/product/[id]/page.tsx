@@ -468,6 +468,71 @@ export default function ProductDetailPage({ params, searchParams }: ProductDetai
         </div>
 
       </div>
+
+      {/* SECTION ONGLETS SPÉCIFICATIONS / COMPATIBILITÉ style OpenCart */}
+      <div className="bg-white border border-[#E5E5E5] rounded-2xl p-5 mt-4 space-y-4">
+        
+        {/* En-tête des Onglets */}
+        <div className="flex border-b border-slate-200 gap-4 md:gap-8 overflow-x-auto pb-0.5">
+          <button className="border-b-2 border-[#534AB7] pb-2.5 text-xs font-black text-slate-800 focus:outline-none">
+            Spécifications Techniques
+          </button>
+          <button className="border-b-2 border-transparent pb-2.5 text-xs font-bold text-slate-400 hover:text-slate-600 focus:outline-none">
+            Sécurité du Séquestre SoukAfrique
+          </button>
+          <button className="border-b-2 border-transparent pb-2.5 text-xs font-bold text-slate-400 hover:text-slate-600 focus:outline-none">
+            Avis Clients (3)
+          </button>
+        </div>
+
+        {/* Contenu des Onglets */}
+        <div className="space-y-4 text-xs text-slate-600 leading-relaxed">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            {/* Table des spécifications */}
+            <div className="space-y-2">
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="font-bold text-slate-400">Marque</span>
+                <span className="font-extrabold text-slate-700">Origine Locale</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="font-bold text-slate-400">Origine</span>
+                <span className="font-extrabold text-slate-700">{product.city}, Zone CEMAC</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="font-bold text-slate-400">Frais d'Affiliation</span>
+                <span className="font-extrabold text-slate-700 text-[#EF9F27]">3% à 5% direct</span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="font-bold text-slate-400">Expédition</span>
+                <span className="font-extrabold text-slate-700">Airtel/Moov Cash Express</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="font-bold text-slate-400">Support</span>
+                <span className="font-extrabold text-slate-700">En ligne 24h/24 par USSD</span>
+              </div>
+              <div className="flex justify-between py-1.5 border-b border-slate-100">
+                <span className="font-bold text-slate-400">Garantie</span>
+                <span className="font-extrabold text-slate-700">Séquestre d'Achat 48h</span>
+              </div>
+            </div>
+
+          </div>
+
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-1.5">
+            <h4 className="font-bold text-slate-800">💡 Conseils d'achat sécurisé</h4>
+            <p className="text-[11px] text-slate-500 leading-normal">
+              Les fonds de votre commande ne sont transférés au vendeur que lorsque vous confirmez la bonne réception de l'article. Ne payez jamais en dehors de la plateforme SoukAfrique.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
     </div>
   );
 }

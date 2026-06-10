@@ -28,6 +28,7 @@ export default function Navigation({ children }: { children: React.ReactNode }) 
   const [showRoleSwitcher, setShowRoleSwitcher] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchCategory, setSearchCategory] = useState('Tous');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Charger l'utilisateur
@@ -74,7 +75,8 @@ export default function Navigation({ children }: { children: React.ReactNode }) 
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    router.push(`/home?search=${encodeURIComponent(searchQuery)}`);
+    const catQuery = searchCategory !== 'Tous' ? `&category=${encodeURIComponent(searchCategory)}` : '';
+    router.push(`/home?search=${encodeURIComponent(searchQuery)}${catQuery}`);
   };
 
   const noNavBarRoutes = ['/login', '/verify', '/'];
@@ -94,6 +96,25 @@ export default function Navigation({ children }: { children: React.ReactNode }) 
 
   return (
     <>
+      {/* 0. TOP UTILITY BAR style OpenCart */}
+      {user && !showSidebar && (
+        <div className="w-full bg-[#1A1A1A] text-slate-300 text-[9px] font-bold py-1.5 px-4 md:px-8 flex justify-between items-center border-b border-slate-800 shrink-0">
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-1 text-slate-400">
+              <span className="text-[#EF9F27]">⚡ Assistance Client :</span>
+              <strong className="text-white">+237 670 11 22 33</strong> (WhatsApp)
+            </span>
+          </div>
+          <div className="hidden sm:flex items-center gap-4 text-slate-400 font-bold">
+            <Link href="/home" className="hover:text-white transition-colors">Boutiques Partenaires</Link>
+            <span>|</span>
+            <Link href="/affiliate/dashboard" className="hover:text-[#EF9F27] transition-colors">Devenir Affilié (3-5%)</Link>
+            <span>|</span>
+            <span className="text-[#EF9F27] uppercase tracking-wide">Zone CEMAC • Douala • Libreville • Yaoundé</span>
+          </div>
+        </div>
+      )}
+
       {/* 1. HEADER GLOBAL E-COMMERCE */}
       <header className="sticky top-0 z-40 w-full border-b border-[#E5E5E5] bg-white px-4 py-2.5 md:px-8 flex items-center justify-between gap-4">
         
@@ -105,18 +126,34 @@ export default function Navigation({ children }: { children: React.ReactNode }) 
           </Link>
         </div>
 
-        {/* BARRE DE RECHERCHE CENTRALE GÉANTE */}
+        {/* BARRE DE RECHERCHE CENTRALE GÉANTE AVEC SÉLECTEUR DE CATÉGORIE OPENCART */}
         {user && (
           <form onSubmit={handleSearchSubmit} className="flex-1 max-w-xl mx-2 md:mx-6">
-            <div className="relative">
-              <input 
-                type="text" 
-                placeholder="Rechercher des articles, des marques, des boutiques..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-[#F0F2F5] hover:bg-[#E4E6E9] focus:bg-white border border-transparent focus:border-[#534AB7] rounded-xl px-4 py-2 pl-10 text-xs font-medium outline-none transition-all"
-              />
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-[10px]" />
+            <div className="relative flex items-center bg-[#F0F2F5] hover:bg-[#E4E6E9] focus-within:bg-white border border-transparent focus-within:border-[#534AB7] rounded-xl overflow-hidden transition-all">
+              
+              {/* Sélecteur de catégorie OpenCart style */}
+              <select 
+                value={searchCategory}
+                onChange={(e) => setSearchCategory(e.target.value)}
+                className="hidden md:block bg-transparent text-[9px] font-black text-slate-500 px-3.5 py-2 outline-none border-r border-slate-300/40 cursor-pointer hover:text-slate-800 animate-none"
+              >
+                <option value="Tous">Toutes catégories</option>
+                <option value="Électronique">Électronique</option>
+                <option value="Mode & Beauté">Mode & Beauté</option>
+                <option value="Alimentation">Alimentation</option>
+                <option value="Maison & Bureau">Maison & Bureau</option>
+              </select>
+
+              <div className="relative flex-1">
+                <input 
+                  type="text" 
+                  placeholder="Rechercher des articles, des marques, des boutiques..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-transparent px-4 py-2 pl-9 text-xs font-medium outline-none"
+                />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-[10px]" />
+              </div>
             </div>
           </form>
         )}
